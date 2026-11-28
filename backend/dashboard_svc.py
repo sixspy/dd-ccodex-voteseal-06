@@ -25,6 +25,15 @@ def dashboard(user=Depends(current_user)):
         queue_queued = c("SELECT COUNT(*) FROM timelock_queue WHERE status='queued'")
         frozen_snaps = c("SELECT COUNT(*) FROM power_snapshots WHERE status='frozen'")
         active_delegates = c("SELECT COUNT(*) FROM delegates WHERE status='active'")
+        # 否决封口联查：记录在 + 提案 vetoed + 无活跃时锁 才算真封口
+        sealed = c(
+            "SELECT COUNT(*) FROM veto_records v "
+            "JOIN proposals p ON p.id=v.proposal_id "
+            "WHERE p.status='vetoed' AND NOT EXISTS ("
+            "  SELECT 1 FROM timelock_queue q WHERE q.proposal_id=p.id "
+            "  AND q.status IN ('queued','ready'))"
+        )
+        total_records = c("SELECT COUNT(*) FROM veto_records")
         return {
             "product": PRODUCT_META["name"],
             "domain": PRODUCT_META["domain"],
@@ -37,6 +46,8 @@ def dashboard(user=Depends(current_user)):
             "timelock_queued": queue_queued,
             "timelock_ready": queue_ready,
             "receipts": c("SELECT COUNT(*) FROM execution_receipts"),
-            "vetoes": c("SELECT COUNT(*) FROM veto_records"),
+            "vetoes": total_records,
+            "veto_sealed": sealed,
+            "veto_unsealed": total_records - sealed,
             "open_locks": c("SELECT COUNT(*) FROM resource_locks"),
         }

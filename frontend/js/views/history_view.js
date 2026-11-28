@@ -15,7 +15,10 @@ window.VSHistory = {
           <div class="tl-dot"></div>
           <div class="tl-body">
             <div class="t">{{ fmt(r.created_at) }} · {{ r.kind }} · {{ r.actor }}</div>
-            <div>{{ r.action }} → {{ r.target }}</div>
+            <div>
+              <span :class="r.kind==='veto' ? 'tag bad' : 'tag'">{{ r.action }}</span>
+              → {{ r.target }}
+            </div>
             <div>{{ r.detail }}</div>
           </div>
         </div>

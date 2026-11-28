@@ -45,6 +45,22 @@ def get_proposal(proposal_id: int, user=Depends(current_user)):
                 "SELECT * FROM ballots WHERE proposal_id=? ORDER BY id", (proposal_id,)
             ).fetchall()
         )
+        # 否决封口联查：页面据此展示否决号与时锁封口态，禁止只靠提案状态推断
+        veto = conn.execute(
+            "SELECT * FROM veto_records WHERE proposal_id=? ORDER BY id DESC LIMIT 1",
+            (proposal_id,),
+        ).fetchone()
+        data["veto"] = row_to_dict(veto)
+        queues = rows_to_list(
+            conn.execute(
+                "SELECT id, code, status FROM timelock_queue WHERE proposal_id=? ORDER BY id DESC",
+                (proposal_id,),
+            ).fetchall()
+        )
+        data["timelock"] = queues
+        data["sealed"] = bool(veto) and data["status"] == "vetoed" and all(
+            q["status"] not in ("queued", "ready") for q in queues
+        )
         return data
 
 

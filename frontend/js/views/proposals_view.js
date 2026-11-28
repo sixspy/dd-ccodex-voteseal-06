@@ -14,6 +14,15 @@ window.VSProposals = {
     async publish(id){ try{ await VSApi.publishProposal(id, this.pub); await this.load(); await this.open(id); } catch(e){ this.err=e.message; } },
     async tally(id){ try{ await VSApi.tallyProposal(id); await this.load(); await this.open(id); } catch(e){ this.err=e.message; } },
     async cancel(id){ try{ await VSApi.cancelProposal(id); await this.load(); } catch(e){ this.err=e.message; } },
+    async veto(id){
+      const code = prompt("否决号（如 VETO-YYYYMMDD-01）");
+      if (!code) return;
+      const reason = prompt("否决原因") || "";
+      try{
+        await VSApi.veto({ code, proposal_id: id, reason });
+        await this.load(); await this.open(id);
+      } catch(e){ this.err = e.message; }
+    },
   },
   template: `
   <div>
@@ -37,13 +46,14 @@ window.VSProposals = {
           <tbody>
             <tr v-for="r in rows" :key="r.id">
               <td>{{ r.code }}</td><td>{{ r.title }}</td>
-              <td><span class="tag">{{ r.status }}</span></td>
+              <td><span class="tag" :class="r.status==='vetoed'?'bad':'info'">{{ r.status }}</span></td>
               <td>{{ r.yes_power }} / {{ r.no_power }} / {{ r.abstain_power }}</td>
               <td>
                 <button class="btn ghost" @click="open(r.id)">打开</button>
                 <button class="btn ghost" v-if="r.status==='draft'" @click="publish(r.id)">公示投票</button>
                 <button class="btn ghost" v-if="r.status==='voting'" @click="tally(r.id)">计票</button>
                 <button class="btn ghost" v-if="['draft','voting'].includes(r.status)" @click="cancel(r.id)">取消</button>
+                <button class="btn ghost" v-if="['passed','voting'].includes(r.status)" @click="veto(r.id)">监护否决</button>
               </td>
             </tr>
           </tbody>
@@ -58,6 +68,18 @@ window.VSProposals = {
       <h2>提案详情 {{ detail.code }}</h2>
       <p>{{ detail.body }}</p>
       <p>调用摘要：{{ detail.calldata_digest }} · 快照 {{ detail.snapshot_id }}</p>
+      <p>
+        状态：<span class="tag">{{ detail.status }}</span>
+        · 否决封口：
+        <span class="tag" :class="detail.sealed ? 'ok' : 'bad'">{{ detail.sealed ? '已封口' : '未封口' }}</span>
+      </p>
+      <p v-if="detail.veto">
+        否决号 {{ detail.veto.code }} · 监护人 {{ detail.veto.guardian }} · {{ detail.veto.reason }}
+      </p>
+      <p v-if="detail.timelock && detail.timelock.length">
+        时锁：
+        <span v-for="q in detail.timelock" :key="q.id" class="tag" style="margin-right:0.4rem">{{ q.code }}={{ q.status }}</span>
+      </p>
     </div>
   </div>`
 };

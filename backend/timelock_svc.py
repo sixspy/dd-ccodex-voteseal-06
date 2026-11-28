@@ -44,6 +44,11 @@ def enqueue(body: QueueIn, user=Depends(require_roles("admin", "delegate"))):
         try:
             prop = conn.execute("SELECT * FROM proposals WHERE id=?", (body.proposal_id,)).fetchone()
             assert_proposal_status(prop, "passed")
+            # 已落正式否决记录的提案一律拒写时锁（防止否决与入队抢跑）
+            if conn.execute(
+                "SELECT 1 FROM veto_records WHERE proposal_id=?", (body.proposal_id,)
+            ).fetchone():
+                raise HTTPException(409, "提案已被监护否决，禁止入队")
             if conn.execute(
                 "SELECT 1 FROM timelock_queue WHERE proposal_id=? AND status IN ('queued','ready')",
                 (body.proposal_id,),

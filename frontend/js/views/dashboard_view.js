@@ -28,6 +28,15 @@ window.VSDashboard = {
       <h2>骨架</h2>
       <p>{{ d.skeleton }}</p>
       <p class="msg">领域 {{ d.domain }} · {{ d.sub }}</p>
+      <h2>监护否决封口</h2>
+      <div class="grid-cards">
+        <div class="stat"><div class="k">正式否决</div><div class="v">{{ d.vetoes }}</div></div>
+        <div class="stat"><div class="k">已封口提案</div><div class="v">{{ d.veto_sealed }}</div></div>
+        <div class="stat">
+          <div class="k">未封口假绿</div>
+          <div class="v" :class="d.veto_unsealed > 0 ? 'bad' : ''">{{ d.veto_unsealed }}</div>
+        </div>
+      </div>
       <h2>提案状态分布</h2>
       <div class="grid-cards">
         <div class="stat" v-for="(v,k) in d.proposals_by_status" :key="k">
